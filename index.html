@@ -188,6 +188,7 @@
         style="width:100%;padding:8px 10px;border-radius:8px;border:2px solid rgba(255,255,255,0.4);
         background:rgba(255,255,255,0.15);color:white;font-size:12px;outline:none;"
         autocomplete="off">
+      <div style="font-size:10px;opacity:0.7;margin-top:2px;">키 없이도 사용 가능 (브라우저 음성)</div>
       <button class="start-btn" id="startBtn" onclick="startSession()">▶ 시작하기</button>
     </div>
     <div class="setup-right">
@@ -244,6 +245,15 @@ if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
   document.body.innerHTML = '<div style="padding:30px;text-align:center;color:white;font-family:sans-serif;"><h2>⚠️ Safari 또는 Chrome에서 열어주세요</h2></div>';
   throw new Error('TTS not supported');
 }
+
+// ===== API 키 로컬 저장 =====
+try {
+  const savedKey = localStorage.getItem('barbie_tts_api_key');
+  if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+} catch(e) {}
+document.getElementById('apiKeyInput').addEventListener('input', function() {
+  try { localStorage.setItem('barbie_tts_api_key', this.value.trim()); } catch(e) {}
+});
 
 // ===== 효과음 생성 (Web Audio API) =====
 let audioCtx = null;
