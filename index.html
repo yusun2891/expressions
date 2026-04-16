@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎀 Barbie Shadowing</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: white; user-select: none;
+    width: 100%; height: 100%; overflow: hidden; background: #c44d8a;
+  }
+  .rotator {
+    position: fixed; top: 0; left: 0;
+    background: linear-gradient(135deg, #ff9ec7 0%, #ff6b9d 50%, #c44d8a 100%);
+  }
+  @media (orientation: portrait) {
+    .rotator {
+      width: 100vh; height: 100vw;
+      transform: rotate(90deg) translateY(-100vw);
+      transform-origin: top left;
+    }
+  }
+  @media (orientation: landscape) {
+    .rotator { width: 100vw; height: 100vh; }
+  }
+  .app {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; padding: 10px 20px;
+  }
+
+  /* ===== 시작 화면 ===== */
+  .setup-screen {
+    flex: 1; display: grid; grid-template-columns: 1fr 1.3fr;
+    gap: 20px; overflow: hidden; min-height: 0;
+  }
+  .setup-left {
+    display: flex; flex-direction: column;
+    justify-content: center; gap: 10px; overflow: hidden;
+  }
+  .setup-left h2 { font-size: 22px; line-height: 1.2; }
+  .setup-left .subtitle { font-size: 12px; opacity: 0.9; line-height: 1.4; }
+  .speed-label { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+  .speed-control { display: flex; gap: 6px; }
+  .speed-btn {
+    flex: 1; background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.4);
+    color: white; padding: 7px 4px; border-radius: 10px; font-size: 12px; cursor: pointer;
+  }
+  .speed-btn.active { background: white; color: #c44d8a; font-weight: bold; }
+  .start-btn {
+    background: white; color: #c44d8a; border: none;
+    padding: 13px; border-radius: 12px; font-size: 16px;
+    font-weight: bold; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2); margin-top: 2px;
+  }
+  .start-btn:disabled { opacity: 0.5; }
+  .setup-right { display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+  .setup-right .label { font-size: 12px; opacity: 0.85; margin-bottom: 6px; text-align: center; }
+  .category-list {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 5px; overflow-y: auto; padding: 2px; min-height: 0;
+  }
+  .cat-btn {
+    background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.4);
+    color: white; padding: 8px 6px; border-radius: 10px;
+    font-size: 11px; text-align: center; cursor: pointer;
+  }
+  .cat-btn.selected { background: rgba(255,255,255,0.95); color: #c44d8a; border-color: white; font-weight: bold; }
+
+  /* ===== 재생 화면 ===== */
+  .play-screen {
+    flex: 1; display: flex; flex-direction: column;
+    overflow: hidden; min-height: 0;
+  }
+  .top-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .progress { flex: 1; height: 5px; background: rgba(255,255,255,0.2); border-radius: 3px; overflow: hidden; }
+  .progress-bar { height: 100%; background: white; transition: width 0.3s; }
+  .top-counter { font-size: 11px; opacity: 0.8; white-space: nowrap; }
+
+  .step-track { display: flex; gap: 3px; margin-bottom: 8px; padding: 0 4px; }
+  .step-dot {
+    flex: 1; height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,0.2); transition: background 0.3s;
+  }
+  .step-dot.done { background: rgba(255,255,255,0.6); }
+  .step-dot.active { background: white; }
+
+  .main-area {
+    flex: 1; display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center; overflow: hidden; min-height: 0;
+    position: relative;
+  }
+
+  .step-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 16px; border-radius: 20px;
+    font-size: 14px; font-weight: bold; margin-bottom: 12px;
+    transition: all 0.3s ease;
+  }
+  .step-badge.listen { background: rgba(100,149,237,0.8); }
+  .step-badge.meaning { background: rgba(255,165,0,0.8); }
+  .step-badge.shadow { background: rgba(50,205,50,0.8); }
+  .step-badge.record { background: rgba(255,69,58,0.85); }
+  .step-badge.playback { background: rgba(175,82,222,0.85); }
+  .step-badge.next { background: rgba(255,255,255,0.3); }
+
+  .english-text {
+    font-size: 28px; font-weight: bold; line-height: 1.3;
+    margin-bottom: 8px; padding: 0 10px; transition: all 0.3s;
+  }
+  .korean-text { font-size: 18px; opacity: 0.95; min-height: 24px; transition: all 0.3s; }
+
+  .recording-ring {
+    display: none; position: absolute;
+    width: 120px; height: 120px; border-radius: 50%;
+    border: 4px solid rgba(255,69,58,0.8);
+    animation: ring-pulse 1s ease-in-out infinite;
+  }
+  .recording-ring.on { display: block; }
+  @keyframes ring-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.25); opacity: 1; }
+  }
+  .playback-icon {
+    display: none; font-size: 50px; margin-bottom: 10px;
+    animation: bounce 0.6s ease-in-out infinite alternate;
+  }
+  .playback-icon.on { display: block; }
+  @keyframes bounce {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-6px); }
+  }
+
+  /* 카운트다운 숫자 */
+  .countdown {
+    display: none; font-size: 60px; font-weight: bold;
+    opacity: 0.9; margin-bottom: 10px;
+    animation: count-pop 0.5s ease-out;
+  }
+  .countdown.on { display: block; }
+  @keyframes count-pop {
+    0% { transform: scale(1.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 0.9; }
+  }
+
+  .controls { display: flex; gap: 8px; padding-top: 8px; }
+  .ctrl-btn {
+    flex: 1; background: rgba(255,255,255,0.25);
+    border: 2px solid rgba(255,255,255,0.4);
+    color: white; padding: 10px; border-radius: 10px;
+    font-size: 13px; font-weight: bold; cursor: pointer;
+  }
+  .ctrl-btn.primary { background: white; color: #c44d8a; border-color: white; }
+  .ctrl-btn.small { flex: 0 0 70px; font-size: 12px; }
+
+  /* ===== 종료 화면 ===== */
+  .end-screen {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; gap: 12px;
+  }
+  .end-screen .emoji { font-size: 50px; }
+  .end-screen h2 { font-size: 22px; }
+  .end-screen p { font-size: 14px; opacity: 0.9; line-height: 1.4; padding: 0 20px; }
+  .end-screen .start-btn { width: 180px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="rotator">
+<div class="app">
+
+  <!-- 시작 화면 -->
+  <div id="setupScreen" class="setup-screen">
+    <div class="setup-left">
+      <h2>🎀 Barbie Shadowing</h2>
+      <div class="subtitle">운전하면서 듣고 따라 말하는<br>핸즈프리 영어 쉐도잉</div>
+      <div class="speed-label">재생 속도</div>
+      <div class="speed-control">
+        <button class="speed-btn" data-speed="0.7">느리게</button>
+        <button class="speed-btn active" data-speed="0.85">보통</button>
+        <button class="speed-btn" data-speed="1.0">빠르게</button>
+      </div>
+      <div class="speed-label">Google API Key</div>
+      <input type="password" id="apiKeyInput" placeholder="API 키 입력"
+        style="width:100%;padding:8px 10px;border-radius:8px;border:2px solid rgba(255,255,255,0.4);
+        background:rgba(255,255,255,0.15);color:white;font-size:12px;outline:none;"
+        autocomplete="off">
+      <button class="start-btn" id="startBtn" onclick="startSession()">▶ 시작하기</button>
+    </div>
+    <div class="setup-right">
+      <div class="label">카테고리 선택 (여러 개 가능)</div>
+      <div class="category-list" id="categoryList"></div>
+    </div>
+  </div>
+
+  <!-- 재생 화면 -->
+  <div id="playScreen" class="play-screen" style="display:none;">
+    <div class="top-bar">
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="top-counter" id="counter">0 / 0</div>
+    </div>
+    <div class="step-track" id="stepTrack">
+      <div class="step-dot" data-step="0"></div>
+      <div class="step-dot" data-step="1"></div>
+      <div class="step-dot" data-step="2"></div>
+      <div class="step-dot" data-step="3"></div>
+      <div class="step-dot" data-step="4"></div>
+      <div class="step-dot" data-step="5"></div>
+      <div class="step-dot" data-step="6"></div>
+    </div>
+    <div class="main-area" id="mainArea">
+      <div class="recording-ring" id="recordRing"></div>
+      <div class="playback-icon" id="playbackIcon">🔊</div>
+      <div class="countdown" id="countdown"></div>
+      <div class="step-badge listen" id="stepBadge">🎧 듣기</div>
+      <div class="english-text" id="englishText">-</div>
+      <div class="korean-text" id="koreanText"></div>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn small" onclick="endSession()">종료</button>
+      <button class="ctrl-btn" onclick="prevPhrase()">⏮ 이전</button>
+      <button class="ctrl-btn primary" id="pauseBtn" onclick="togglePause()">⏸ 일시정지</button>
+      <button class="ctrl-btn" onclick="nextPhrase()">다음 ⏭</button>
+    </div>
+  </div>
+
+  <!-- 종료 화면 -->
+  <div id="endScreen" class="end-screen" style="display:none;">
+    <div class="emoji">🎉</div>
+    <h2>오늘도 수고하셨어요!</h2>
+    <p id="endStats">-</p>
+    <button class="start-btn" onclick="goHome()">메인으로 돌아가기</button>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ===== TTS 체크 =====
+if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+  document.body.innerHTML = '<div style="padding:30px;text-align:center;color:white;font-family:sans-serif;"><h2>⚠️ Safari 또는 Chrome에서 열어주세요</h2></div>';
+  throw new Error('TTS not supported');
+}
+
+// ===== 효과음 생성 (Web Audio API) =====
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playChime() {
+  // 밝은 "띵" 효과음
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.3);
+  } catch (e) {}
+}
+
+function playDoneChime() {
+  // 완료 "띠리링" 효과음
+  try {
+    const ctx = getAudioCtx();
+    [0, 0.12, 0.24].forEach((delay, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime([660, 880, 1100][i], ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + delay + 0.25);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.25);
+    });
+  } catch (e) {}
+}
+
+function playCountdownBeep() {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.15);
+  } catch (e) {}
+}
+
+// ===== 전수 검수 완료된 표현 데이터 =====
+const phraseBank = {
+  "옷 & 스타일": [
+    {en: "It's stunning!", ko: "완전 멋져!"},
+    {en: "It's totally my style.", ko: "완전 내 스타일이야."},
+    {en: "It really suits her.", ko: "얘한테 정말 잘 어울려."},
+    {en: "This dress is a bit too fancy for school.", ko: "이 드레스는 학교 가기엔 좀 화려해."},
+    {en: "It's cute, but not really her style.", ko: "귀엽긴 한데 얘 스타일은 아냐."},
+    {en: "The color totally washes her out.", ko: "이 색은 얘한테 안 받아. 칙칙해 보여."},
+    {en: "This outfit is giving princess vibes.", ko: "이 옷 완전 공주 느낌이야."},
+    {en: "Let's mix and match!", ko: "이것저것 섞어서 코디해보자!"},
+    {en: "She needs to accessorize.", ko: "액세서리를 좀 해줘야겠어."},
+    {en: "That's so last season.", ko: "그건 지난 시즌 유행이야."},
+    {en: "We're twinning!", ko: "우리 쌍둥이 룩이야!"},
+    {en: "I can't decide between the pink one and the blue one.", ko: "핑크색이랑 파란색 중에 못 고르겠어."},
+    {en: "She looks like she just stepped out of a magazine.", ko: "잡지에서 막 나온 것 같아."},
+    {en: "I think she needs a whole new look for the party tonight.", ko: "오늘 밤 파티엔 완전히 새로운 룩이 필요할 것 같아."},
+    {en: "This hat is way too big, but it's kind of funny.", ko: "이 모자 너무 큰데, 좀 웃기기도 해."},
+    {en: "Hold on, let me fix her hair before we go.", ko: "잠깐, 나가기 전에 머리 좀 고칠게."},
+    {en: "Do you think stripes or polka dots would look better?", ko: "줄무늬랑 물방울무늬 중에 뭐가 더 나을까?"},
+    {en: "She always wears the same thing. Let's give her a makeover!", ko: "얘 맨날 같은 옷만 입어. 변신시켜주자!"},
+    {en: "I'm saving this special dress for a really important day.", ko: "이 특별한 드레스는 정말 중요한 날을 위해 아껴두고 있어."},
+  ],
+  "감정 표현": [
+    {en: "I'm over the moon!", ko: "너무너무 행복해!"},
+    {en: "This is the best day ever!", ko: "오늘이 인생 최고의 날이야!"},
+    {en: "I can't believe my luck!", ko: "내가 이렇게 운이 좋다니 믿을 수 없어!"},
+    {en: "I'm feeling a little down today.", ko: "오늘 기분이 좀 가라앉아."},
+    {en: "My feelings are hurt.", ko: "마음이 상했어."},
+    {en: "I'm just not in the mood right now.", ko: "지금은 그럴 기분이 아니야."},
+    {en: "That is so annoying!", ko: "그거 진짜 짜증나!"},
+    {en: "Give me a break!", ko: "좀 그만 해!"},
+    {en: "You're really getting on my nerves.", ko: "너 진짜 신경 거슬리게 하고 있어."},
+    {en: "I'm so fed up with this.", ko: "이거 진짜 질렸어."},
+    {en: "No way! Are you serious?", ko: "말도 안 돼! 진짜야?"},
+    {en: "You've got to be kidding me!", ko: "농담이지?!"},
+    {en: "I'm so nervous, my hands are shaking.", ko: "너무 떨려서 손이 떨리고 있어."},
+    {en: "I have butterflies in my stomach.", ko: "가슴이 두근두근해."},
+    {en: "I don't know why, but I feel like crying.", ko: "이유는 모르겠는데, 왠지 울고 싶어."},
+    {en: "I was so embarrassed, I just wanted to disappear.", ko: "너무 창피해서 그냥 사라지고 싶었어."},
+    {en: "I feel so proud of myself right now.", ko: "지금 내가 너무 자랑스러워."},
+    {en: "She's pretending to be happy, but I can tell she's not.", ko: "행복한 척하고 있지만, 아닌 거 다 알아."},
+    {en: "I'm worried she won't like me anymore.", ko: "걔가 나를 더 이상 안 좋아할까 봐 걱정돼."},
+    {en: "My heart is beating so fast right now!", ko: "지금 심장이 엄청 빨리 뛰고 있어!"},
+  ],
+  "친구 & 관계": [
+    {en: "She's giving me the cold shoulder.", ko: "걔가 나를 무시하고 있어."},
+    {en: "You're being really mean right now.", ko: "너 지금 진짜 심하게 굴고 있어."},
+    {en: "That was so rude!", ko: "그건 정말 무례했어!"},
+    {en: "Why are you acting like this?", ko: "왜 이렇게 행동하는 거야?"},
+    {en: "You really hurt my feelings.", ko: "너 때문에 진짜 마음이 상했어."},
+    {en: "I didn't mean it that way.", ko: "그런 뜻으로 한 말이 아니었어."},
+    {en: "I'm sorry. Can we make up?", ko: "미안해. 우리 화해할까?"},
+    {en: "Let's not fight anymore.", ko: "이제 그만 싸우자."},
+    {en: "Pinky promise!", ko: "새끼손가락 걸고 약속!"},
+    {en: "She's been acting really weird lately, and I don't know why.", ko: "걔가 요즘 진짜 이상하게 행동하는데, 이유를 모르겠어."},
+    {en: "I think she's jealous because I got a new dress.", ko: "내가 새 드레스 사서 질투하는 것 같아."},
+    {en: "Can you keep a secret? Promise you won't tell anyone.", ko: "비밀 지킬 수 있어? 아무한테도 말 안 한다고 약속해."},
+    {en: "I heard a rumor about you, but I didn't believe it.", ko: "너에 대한 소문을 들었는데, 믿지 않았어."},
+    {en: "She always takes her side. What about me?", ko: "걔는 항상 그 애 편만 들어. 나는 어떡해?"},
+    {en: "I think we need to talk. Something is bothering me.", ko: "우리 얘기 좀 해야 할 것 같아. 마음에 걸리는 게 있어."},
+    {en: "You're my best friend, and I don't want to lose you.", ko: "넌 내 가장 친한 친구야. 널 잃고 싶지 않아."},
+    {en: "It's hard to be friends with someone who never listens.", ko: "절대 남 말을 안 듣는 사람이랑 친구하기 힘들어."},
+    {en: "I forgive you, but please don't do that again.", ko: "용서해줄게. 근데 다시는 그러지 마."},
+    {en: "Let's start over and pretend this never happened.", ko: "다시 시작하자. 이 일은 없었던 걸로 하고."},
+  ],
+  "학교 & 수업": [
+    {en: "I'm late for class again!", ko: "또 수업에 늦었어!"},
+    {en: "The teacher is going to be so mad at me.", ko: "선생님이 나한테 엄청 화내실 거야."},
+    {en: "Did you finish your homework? I totally forgot about it.", ko: "숙제 했어? 나 완전 까먹었어."},
+    {en: "Can I borrow your pencil? I lost mine again.", ko: "연필 빌려줄래? 나 또 잃어버렸어."},
+    {en: "She got the best grade in class. I'm so jealous!", ko: "걔가 반에서 1등 했어. 너무 부러워!"},
+    {en: "Let's sit together at lunch today.", ko: "오늘 점심때 같이 앉자."},
+    {en: "I have a presentation tomorrow, and I'm freaking out.", ko: "내일 발표가 있는데, 완전 긴장돼."},
+    {en: "Recess is the best part of the day.", ko: "쉬는 시간이 하루 중 제일 좋아."},
+    {en: "The new kid seems nice. Should we go say hi?", ko: "새로 온 아이 착해 보여. 가서 인사할까?"},
+    {en: "I don't understand this math problem at all.", ko: "이 수학 문제 하나도 이해가 안 돼."},
+    {en: "The science project is due next week, and I haven't even started.", ko: "과학 프로젝트가 다음 주까지인데, 아직 시작도 못 했어."},
+    {en: "I got picked for the school play! I'm so excited!", ko: "학교 연극에 뽑혔어! 너무 신나!"},
+    {en: "She passed me a note in class, and it was hilarious.", ko: "수업 시간에 걔가 쪽지를 보냈는데, 완전 웃겼어."},
+  ],
+  "카페 & 레스토랑": [
+    {en: "Table for two, please.", ko: "2인 자리 부탁드려요."},
+    {en: "What do you recommend here?", ko: "여기서 뭘 추천하세요?"},
+    {en: "I'll have the same thing as her.", ko: "저도 걔랑 같은 걸로 주세요."},
+    {en: "Can I get a refill, please?", ko: "리필 해주실 수 있나요?"},
+    {en: "This is so delicious! You have to try it.", ko: "이거 진짜 맛있어! 너도 꼭 먹어봐."},
+    {en: "I'm on a diet, but this cake is calling my name.", ko: "다이어트 중인데, 이 케이크가 나를 부르고 있어."},
+    {en: "Excuse me, I think there's a mistake with our order.", ko: "저기요, 주문이 잘못 나온 것 같아요."},
+    {en: "Let's take a picture of the food before we eat.", ko: "먹기 전에 음식 사진부터 찍자."},
+    {en: "The line is so long. Should we just go somewhere else?", ko: "줄이 너무 길다. 그냥 다른 데 갈까?"},
+    {en: "She always orders the most expensive thing on the menu.", ko: "걔는 메뉴에서 항상 제일 비싼 걸 시켜."},
+    {en: "Can we sit by the window? I love the view from there.", ko: "창가에 앉아도 돼요? 거기서 보는 경치가 좋아서요."},
+    {en: "I'm allergic to nuts, so I have to be really careful.", ko: "나 견과류 알레르기가 있어서 진짜 조심해야 해."},
+  ],
+  "여행 & 모험": [
+    {en: "Let's go on a road trip this weekend!", ko: "이번 주말에 로드트립 가자!"},
+    {en: "I've always wanted to visit Paris.", ko: "파리에 항상 가보고 싶었어."},
+    {en: "Don't forget to pack your sunscreen and sunglasses.", ko: "선크림이랑 선글라스 챙기는 거 잊지 마."},
+    {en: "Are we there yet? I'm getting carsick.", ko: "아직 멀었어? 차멀미 나."},
+    {en: "Let's explore this place. It looks so cool!", ko: "여기 둘러보자. 완전 멋진 것 같아!"},
+    {en: "I think we're lost. Let me check the map.", ko: "우리 길 잃은 것 같아. 지도 한번 볼게."},
+    {en: "This is the most beautiful sunset I've ever seen.", ko: "내가 본 일몰 중에 제일 아름다워."},
+    {en: "Let's take a selfie here so we'll always remember this.", ko: "항상 기억할 수 있게 여기서 셀카 찍자."},
+    {en: "I'm so tired from walking all day, but it was totally worth it.", ko: "하루 종일 걸어서 너무 피곤한데, 그만한 가치가 있었어."},
+    {en: "The hotel room is amazing! Look at the swimming pool!", ko: "호텔 방 대박이야! 수영장 좀 봐!"},
+    {en: "I want to buy souvenirs for all my friends back home.", ko: "집에 있는 친구들한테 줄 기념품 다 사고 싶어."},
+    {en: "My suitcase is so heavy, I can barely lift it.", ko: "캐리어가 너무 무거워서 거의 못 들겠어."},
+    {en: "I wish we could stay here forever and never go back.", ko: "여기서 영원히 살고 돌아가지 않으면 좋겠다."},
+  ],
+  "파티 & 이벤트": [
+    {en: "Let's throw a surprise party!", ko: "깜짝 파티를 열자!"},
+    {en: "Who should we invite to the party?", ko: "파티에 누구를 초대할까?"},
+    {en: "What's the dress code for tonight?", ko: "오늘 밤 드레스 코드가 뭐야?"},
+    {en: "This party is such a blast!", ko: "이 파티 진짜 재밌다!"},
+    {en: "Let's get this party started!", ko: "파티 시작하자!"},
+    {en: "I'm so excited, I can barely sit still!", ko: "너무 신나서 가만히 앉아 있을 수가 없어!"},
+    {en: "Save me a slice of cake, okay?", ko: "케이크 한 조각 남겨줘, 알겠지?"},
+    {en: "Close your eyes and make a wish!", ko: "눈 감고 소원 빌어!"},
+    {en: "I spent all day decorating, and it still doesn't look right.", ko: "하루 종일 꾸몄는데 아직도 마음에 안 들어."},
+    {en: "Everyone is coming except her. I wonder what happened.", ko: "걔만 빼고 다 와. 무슨 일인지 궁금하다."},
+    {en: "I prepared a surprise gift, and I can't wait to give it to her.", ko: "깜짝 선물을 준비했는데, 빨리 주고 싶어서 참을 수가 없어."},
+    {en: "The music is so good, I can't stop dancing!", ko: "음악이 너무 좋아서 춤을 멈출 수가 없어!"},
+    {en: "Who wants to play a game? I know a really fun one.", ko: "게임 할 사람? 진짜 재밌는 거 하나 알아."},
+  ],
+  "쇼핑 & 돈": [
+    {en: "Let's hit the mall!", ko: "쇼핑몰 가자!"},
+    {en: "This is a total must-have!", ko: "이건 무조건 사야 해!"},
+    {en: "Oh look, it's on sale!", ko: "어머, 세일 중이야!"},
+    {en: "I'm just browsing for now.", ko: "지금은 그냥 구경하는 중이야."},
+    {en: "Can I try this on?", ko: "이거 입어봐도 돼요?"},
+    {en: "It fits perfectly!", ko: "완전 딱 맞아!"},
+    {en: "I'm totally broke right now.", ko: "나 지금 완전 돈이 없어."},
+    {en: "I've been saving up for this for weeks.", ko: "이거 사려고 몇 주 동안 돈 모았어."},
+    {en: "It's way too expensive. Is there anything cheaper?", ko: "이건 너무 비싸. 더 저렴한 거 없어?"},
+    {en: "Buy one get one free? What a deal!", ko: "하나 사면 하나 공짜? 완전 이득이다!"},
+    {en: "I already spent all my allowance this month.", ko: "이번 달 용돈 이미 다 써버렸어."},
+    {en: "She always buys stuff she doesn't even need.", ko: "걔는 필요하지도 않은 걸 항상 사."},
+    {en: "I'm going to return this. It doesn't go with anything I own.", ko: "이거 반품할 거야. 가진 옷이랑 아무것도 안 어울려."},
+  ],
+  "스토리 & 반전": [
+    {en: "Wait, hear me out first.", ko: "잠깐, 내 말 먼저 좀 들어봐."},
+    {en: "Something feels off.", ko: "뭔가 이상해."},
+    {en: "I have a really bad feeling about this.", ko: "이거 느낌이 진짜 안 좋아."},
+    {en: "Plot twist!", ko: "반전이다!"},
+    {en: "Then, completely out of nowhere...", ko: "그리고 갑자기, 완전 뜬금없이..."},
+    {en: "You'll never guess what happened next.", ko: "다음에 무슨 일이 일어났는지 절대 못 맞출 거야."},
+    {en: "Long story short, it was a huge mess.", ko: "짧게 말하면, 완전 난리가 났어."},
+    {en: "And to make matters worse, it started raining.", ko: "설상가상으로, 비까지 오기 시작했어."},
+    {en: "And then it suddenly hit me!", ko: "그리고 갑자기 깨달았어!"},
+    {en: "Just when I thought it couldn't get any worse, it did.", ko: "더 나빠질 수 없다고 생각했는데, 더 나빠졌어."},
+    {en: "I wasn't supposed to hear that, but now I know everything.", ko: "듣지 말았어야 했는데, 이제 다 알아버렸어."},
+    {en: "She said she was fine, but her face told a completely different story.", ko: "괜찮다고 했는데, 표정은 완전 딴 얘기를 하고 있었어."},
+    {en: "It turned out she was planning a surprise for me the whole time.", ko: "알고 보니 걔가 처음부터 나를 위한 깜짝 이벤트를 계획하고 있었어."},
+    {en: "Everyone thought she did it, but she was actually innocent.", ko: "다들 걔가 그랬다고 생각했는데, 사실은 걔가 한 게 아니었어."},
+    {en: "At first I thought it was a terrible idea, but it turned out amazing.", ko: "처음엔 최악의 생각이라고 봤는데, 결과가 대박이었어."},
+  ],
+  "대화 & 맞장구": [
+    {en: "For real? You're not joking?", ko: "진짜? 장난 아니지?"},
+    {en: "That's wild!", ko: "완전 대박이다!"},
+    {en: "Tell me more! What happened next?", ko: "더 말해줘! 그다음에 어떻게 됐어?"},
+    {en: "I totally feel you.", ko: "완전 네 마음 이해해."},
+    {en: "Same here! I was thinking the exact same thing.", ko: "나도! 나도 똑같은 생각 하고 있었어."},
+    {en: "Totally! I couldn't agree more.", ko: "완전! 백 프로 동감이야."},
+    {en: "Fair enough. I can see your point.", ko: "그럴 수 있지. 네 말도 맞아."},
+    {en: "That's actually a really good point.", ko: "그거 진짜 좋은 지적이다."},
+    {en: "Hmm, I'm not so sure about that.", ko: "음, 글쎄, 잘 모르겠는데."},
+    {en: "I see what you mean, but I kind of disagree.", ko: "무슨 말인지 알겠는데, 나는 좀 다르게 생각해."},
+    {en: "Honestly, I think you should just go for it.", ko: "솔직히, 그냥 해보는 게 나을 것 같아."},
+    {en: "That reminds me of something that happened to me.", ko: "그거 듣고 보니 나도 겪은 일이 생각나."},
+    {en: "Wait, hold that thought. I just remembered something.", ko: "잠깐, 그 얘기 잠깐 멈춰. 뭔가 생각났어."},
+    {en: "You know what? You're absolutely right.", ko: "있잖아, 네가 완전 맞아."},
+    {en: "I've never thought about it that way before.", ko: "그런 식으로는 한 번도 생각해 본 적이 없어."},
+  ],
+  "일상 & 집": [
+    {en: "I'm starving! What's for dinner tonight?", ko: "배고파 죽겠어! 오늘 저녁 뭐야?"},
+    {en: "I'm so stuffed. I ate way too much.", ko: "너무 배불러. 진짜 많이 먹었어."},
+    {en: "Let's just chill on the couch and watch something.", ko: "그냥 소파에서 쉬면서 뭐 보자."},
+    {en: "I'm completely wiped out. Today was such a long day.", ko: "완전 녹초야. 오늘 하루가 진짜 길었어."},
+    {en: "Sweet dreams! I'll see you in the morning.", ko: "좋은 꿈 꿔! 아침에 보자."},
+    {en: "Rise and shine! We have a big day ahead of us.", ko: "일어나! 오늘 할 일이 많아."},
+    {en: "Make yourself at home. Want something to drink?", ko: "편하게 있어. 마실 거 줄까?"},
+    {en: "It's pouring outside. I guess we're staying in today.", ko: "밖에 비가 쏟아지고 있어. 오늘은 집에 있어야겠다."},
+    {en: "I can't find my keys anywhere. Have you seen them?", ko: "열쇠를 아무 데서도 못 찾겠어. 혹시 봤어?"},
+    {en: "My room is such a mess. I need to clean up before anyone comes over.", ko: "방이 너무 지저분해. 누구 오기 전에 치워야 돼."},
+    {en: "Can you help me cook? I want to make something special tonight.", ko: "요리 같이 해줄래? 오늘 밤에 특별한 거 만들고 싶어."},
+    {en: "I overslept, and now I'm running super late!", ko: "늦잠 잤더니 지금 완전 늦었어!"},
+  ],
+  "꿈 & 미래": [
+    {en: "When I grow up, I want to be a fashion designer.", ko: "나 커서 패션 디자이너가 되고 싶어."},
+    {en: "If I could go anywhere in the world, I'd go to Hawaii.", ko: "세상 어디든 갈 수 있으면 하와이에 갈 거야."},
+    {en: "I wish I could fly. That would be the coolest thing ever.", ko: "하늘을 날 수 있으면 좋겠어. 그게 세상에서 제일 멋진 거일 텐데."},
+    {en: "Imagine if we had a million dollars. What would you buy first?", ko: "백만 달러가 있다고 상상해봐. 뭘 제일 먼저 살 거야?"},
+    {en: "She has big dreams, and I believe she can make them come true.", ko: "걔는 큰 꿈이 있어. 그리고 난 걔가 이룰 수 있다고 믿어."},
+    {en: "I've been practicing every single day because I really want to win.", ko: "진짜 이기고 싶어서 매일매일 연습하고 있어."},
+    {en: "One day, I'm going to open my very own bakery.", ko: "언젠가 내 자신만의 베이커리를 열 거야."},
+    {en: "Don't laugh, but I secretly want to be a rock star.", ko: "웃지 마. 근데 사실 나 몰래 록스타가 되고 싶어."},
+    {en: "Life is too short to be scared. Let's just go for it!", ko: "무서워하기엔 인생이 너무 짧아. 그냥 해보자!"},
+    {en: "Anything is possible if you truly believe in yourself.", ko: "진심으로 자기 자신을 믿으면 뭐든 가능해."},
+  ],
+  "날씨 & 야외": [
+    {en: "It's such a beautiful day! Let's go outside.", ko: "날씨가 정말 좋다! 밖에 나가자."},
+    {en: "It's pouring outside. We definitely need an umbrella.", ko: "밖에 비가 쏟아져. 우산이 꼭 필요해."},
+    {en: "I'm freezing! Can you turn up the heat?", ko: "너무 추워! 히터 좀 올려줄래?"},
+    {en: "It's boiling hot today. Let's go get some ice cream.", ko: "오늘 진짜 찌는 듯이 더워. 아이스크림 먹으러 가자."},
+    {en: "Look at that rainbow! Isn't it pretty?", ko: "무지개 좀 봐! 예쁘지 않아?"},
+    {en: "The weather is perfect for a picnic in the park.", ko: "날씨가 공원에서 피크닉하기 딱 좋아."},
+    {en: "I forgot my jacket, and now I'm shivering.", ko: "재킷을 안 가져왔더니 이제 덜덜 떨려."},
+    {en: "The wind just blew my hat right off my head!", ko: "바람이 내 머리에서 모자를 바로 날려버렸어!"},
+    {en: "Let's build a huge sandcastle at the beach!", ko: "해변에서 엄청 큰 모래성 쌓자!"},
+    {en: "I love jumping in puddles after it rains.", ko: "비 온 다음에 물웅덩이에서 뛰어다니는 거 좋아해."},
+  ],
+  "비밀 & 서프라이즈": [
+    {en: "Don't tell anyone, but I have a surprise for you.", ko: "아무한테도 말하면 안 돼. 너한테 깜짝 선물이 있어."},
+    {en: "Close your eyes! And no peeking!", ko: "눈 감아! 절대 훔쳐보면 안 돼!"},
+    {en: "I've been planning this for weeks, and she has no idea.", ko: "몇 주 동안 이걸 계획하고 있었는데, 걔는 전혀 몰라."},
+    {en: "Act normal! She's coming this way right now.", ko: "자연스럽게 해! 걔가 지금 이쪽으로 오고 있어."},
+    {en: "I accidentally let it slip, and now the surprise is totally ruined.", ko: "실수로 말해버렸더니, 이제 서프라이즈가 완전히 망했어."},
+    {en: "Did you see the look on her face? She was completely shocked!", ko: "걔 표정 봤어? 완전 충격 받았었어!"},
+    {en: "Shh! Keep your voice down, or she'll hear us.", ko: "쉿! 목소리 낮춰. 안 그러면 걔가 들을 거야."},
+    {en: "I found out something really interesting, but I'm not sure if I should tell you.", ko: "정말 재밌는 걸 알아냈는데, 너한테 말해야 할지 모르겠어."},
+    {en: "This is a secret just between us. Cross your heart.", ko: "이건 우리끼리만의 비밀이야. 절대 비밀 맹세해."},
+  ],
+};
+
+// ===== 상태 =====
+let selectedCategories = new Set();
+let phrases = [];
+let currentIdx = 0;
+let isPaused = false;
+let speed = 0.85;
+let timeoutId = null;
+let englishVoice = null;
+let koreanVoice = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let recordedBlob = null;
+let currentStep = 0;
+
+const STEPS = [
+  { label: '🎧 영어를 잘 들어보세요',    cls: 'listen',   showKo: false },
+  { label: '💡 한국어 뜻을 확인하세요',   cls: 'meaning',  showKo: true  },
+  { label: '🎧 영어를 한 번 더 들어보세요', cls: 'listen',   showKo: false },
+  { label: '🗣️ 큰 소리로 따라 말하세요',  cls: 'shadow',   showKo: false },
+  { label: '🎧 영어를 한 번 더 들어보세요', cls: 'listen',   showKo: false },
+  { label: '🎤 녹음 중! 따라 말하세요',    cls: 'record',   showKo: false },
+  { label: '🔊 내 발음을 들어보세요',      cls: 'playback', showKo: false },
+];
+
+// ===== 음성 초기화 =====
+function loadVoices() {
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) return;
+  englishVoice = voices.find(v => v.lang === 'en-US' && /female|samantha|karen|moira|tessa/i.test(v.name))
+              || voices.find(v => v.lang === 'en-US')
+              || voices.find(v => v.lang.startsWith('en'));
+  koreanVoice = voices.find(v => v.lang === 'ko-KR') || voices.find(v => v.lang.startsWith('ko'));
+}
+if ('onvoiceschanged' in window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+loadVoices();
+
+// ===== 카테고리 UI =====
+const categoryList = document.getElementById('categoryList');
+Object.keys(phraseBank).forEach(cat => {
+  const btn = document.createElement('button');
+  btn.className = 'cat-btn';
+  btn.textContent = `${cat} (${phraseBank[cat].length})`;
+  btn.onclick = () => {
+    if (selectedCategories.has(cat)) {
+      selectedCategories.delete(cat);
+      btn.classList.remove('selected');
+    } else {
+      selectedCategories.add(cat);
+      btn.classList.add('selected');
+    }
+    document.getElementById('startBtn').disabled = selectedCategories.size === 0;
+  };
+  categoryList.appendChild(btn);
+});
+document.getElementById('startBtn').disabled = true;
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    speed = parseFloat(btn.dataset.speed);
+  };
+});
+
+// ===== 마이크 =====
+let micStream = null;
+async function requestMic() {
+  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { console.warn('마이크 권한 거부됨'); }
+}
+
+// ===== 세션 시작 =====
+function startSession() {
+  phrases = [];
+  selectedCategories.forEach(cat => {
+    phraseBank[cat].forEach(p => phrases.push({...p, category: cat}));
+  });
+  for (let i = phrases.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [phrases[i], phrases[j]] = [phrases[j], phrases[i]];
+  }
+  currentIdx = 0;
+  isPaused = false;
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('playScreen').style.display = 'flex';
+  keepAwake();
+  requestMic();
+
+  // API 키 읽기
+  apiKey = (document.getElementById('apiKeyInput').value || '').trim();
+  ttsCache = {}; // 캐시 초기화
+
+  // API 키 테스트
+  if (apiKey) {
+    fetch(`https://texttospeech.googleapis.com/v1/voices?languageCode=en-US&key=${apiKey}`)
+      .then(r => {
+        if (!r.ok) return r.json().then(d => { throw new Error(d?.error?.message || r.status); });
+        return r.json();
+      })
+      .then(() => { console.log('Google TTS API 연결 성공!'); })
+      .catch(e => {
+        alert('⚠️ Google TTS 연결 실패!\n\n' + e.message + '\n\n브라우저 TTS로 전환합니다.');
+        apiKey = ''; // 실패하면 브라우저 TTS로 전환
+      });
+  }
+
+  // AudioContext unlock + TTS unlock
+  try { getAudioCtx(); } catch(e) {}
+  const unlock = new SpeechSynthesisUtterance('');
+  unlock.volume = 0;
+  unlock.onend = () => playPhrase();
+  unlock.onerror = () => playPhrase();
+  window.speechSynthesis.speak(unlock);
+}
+
+// ===== 다음 문장 전환 효과 =====
+function showNextTransition(callback) {
+  // 효과음 + "다음 문장" 알림 + 잠시 대기
+  playChime();
+  
+  const badge = document.getElementById('stepBadge');
+  badge.textContent = '✨ 다음 문장으로';
+  badge.className = 'step-badge next';
+  document.getElementById('englishText').textContent = '';
+  document.getElementById('koreanText').textContent = '';
+  document.getElementById('recordRing').className = 'recording-ring';
+  document.getElementById('playbackIcon').className = 'playback-icon';
+  document.getElementById('countdown').className = 'countdown';
+  
+  // 점 초기화
+  document.querySelectorAll('.step-dot').forEach(dot => {
+    dot.className = 'step-dot';
+  });
+
+  timeoutId = setTimeout(() => {
+    if (!isPaused) callback();
+  }, 1500);
+}
+
+// ===== 표현 재생 =====
+function playPhrase() {
+  if (isPaused) return;
+  if (currentIdx >= phrases.length) { showEndScreen(); return; }
+
+  const phrase = phrases[currentIdx];
+  const el = document.getElementById('englishText');
+  el.textContent = phrase.en;
+  if (phrase.en.length > 60) el.style.fontSize = '18px';
+  else if (phrase.en.length > 40) el.style.fontSize = '22px';
+  else el.style.fontSize = '28px';
+
+  document.getElementById('koreanText').textContent = '';
+  document.getElementById('counter').textContent = `${currentIdx + 1} / ${phrases.length}`;
+  document.getElementById('progressBar').style.width = `${((currentIdx + 1) / phrases.length) * 100}%`;
+
+  recordedBlob = null;
+  currentStep = 0;
+  runStep(phrase);
+}
+
+function runStep(phrase) {
+  if (isPaused) return;
+  if (currentStep >= STEPS.length) {
+    // 사이클 완료 → 전환 효과 → 다음 표현
+    playDoneChime();
+    timeoutId = setTimeout(() => {
+      currentIdx++;
+      if (currentIdx < phrases.length) {
+        showNextTransition(() => playPhrase());
+      } else {
+        showEndScreen();
+      }
+    }, 600);
+    return;
+  }
+
+  const step = STEPS[currentStep];
+  updateStepUI(currentStep, step, phrase);
+
+  const wordCount = phrase.en.split(' ').length;
+  // 따라 말하기 / 녹음 시간: 단어당 700ms, 최소 3.5초, 최대 8초
+  const shadowTime = Math.min(8000, Math.max(3500, wordCount * 700));
+
+  switch (currentStep) {
+    case 0: // 🎧 영어 듣기
+      speak(phrase.en, 'en', () => advance(phrase));
+      break;
+    case 1: // 💡 한국어 뜻
+      document.getElementById('koreanText').textContent = phrase.ko;
+      speak(phrase.ko, 'ko', () => {
+        timeoutId = setTimeout(() => advance(phrase), 1200);
+      });
+      break;
+    case 2: // 🎧 영어 한 번 더
+      document.getElementById('koreanText').textContent = '';
+      speak(phrase.en, 'en', () => advance(phrase));
+      break;
+    case 3: // 🗣️ 따라 말하기
+      timeoutId = setTimeout(() => advance(phrase), shadowTime);
+      break;
+    case 4: // 🎧 영어 한 번 더
+      speak(phrase.en, 'en', () => advance(phrase));
+      break;
+    case 5: // 🎤 녹음
+      startRecording(shadowTime, phrase);
+      break;
+    case 6: // 🔊 내 녹음 재생
+      playRecording(phrase);
+      break;
+  }
+}
+
+function advance(phrase) {
+  if (isPaused) return;
+  currentStep++;
+  runStep(phrase);
+}
+
+// ===== 카운트다운 (3, 2, 1) =====
+function showCountdown(from, callback) {
+  if (isPaused) return;
+  const el = document.getElementById('countdown');
+  const badge = document.getElementById('stepBadge');
+  badge.textContent = '⏱️ 준비하세요...';
+  badge.className = 'step-badge next';
+  
+  let count = from;
+  el.textContent = count;
+  el.className = 'countdown on';
+  playCountdownBeep();
+  
+  const interval = setInterval(() => {
+    if (isPaused) { clearInterval(interval); return; }
+    count--;
+    if (count > 0) {
+      el.textContent = count;
+      // 애니메이션 재트리거
+      el.className = 'countdown';
+      void el.offsetWidth;
+      el.className = 'countdown on';
+      playCountdownBeep();
+    } else {
+      clearInterval(interval);
+      el.className = 'countdown';
+      if (!isPaused) callback();
+    }
+  }, 800);
+}
+
+// ===== 단계 UI 업데이트 =====
+function updateStepUI(stepIdx, step, phrase) {
+  document.querySelectorAll('.step-dot').forEach((dot, i) => {
+    dot.className = 'step-dot';
+    if (i < stepIdx) dot.classList.add('done');
+    if (i === stepIdx) dot.classList.add('active');
+  });
+  const badge = document.getElementById('stepBadge');
+  badge.textContent = step.label;
+  badge.className = 'step-badge ' + step.cls;
+  if (!step.showKo) document.getElementById('koreanText').textContent = '';
+  document.getElementById('recordRing').className = 'recording-ring' + (step.cls === 'record' ? ' on' : '');
+  document.getElementById('playbackIcon').className = 'playback-icon' + (step.cls === 'playback' ? ' on' : '');
+  document.getElementById('countdown').className = 'countdown';
+}
+
+// ===== TTS =====
+let apiKey = '';
+let ttsAudioEl = null; // 현재 재생 중인 Audio 객체
+let ttsCache = {}; // 캐시: key = text+lang → base64 audio
+
+// Google Cloud TTS 음성 설정
+const VOICE_EN = { languageCode: 'en-US', name: 'en-US-Neural2-F', ssmlGender: 'FEMALE' };
+const VOICE_KO = { languageCode: 'ko-KR', name: 'ko-KR-Wavenet-A', ssmlGender: 'FEMALE' };
+
+// 속도 매핑 (UI speed → TTS speakingRate)
+function getTTSRate(lang) {
+  if (lang === 'ko') return 1.0;
+  // en: 느리게=0.8, 보통=0.95, 빠르게=1.1
+  if (speed <= 0.7) return 0.8;
+  if (speed >= 1.0) return 1.1;
+  return 0.95;
+}
+
+async function speakGoogleTTS(text, lang, onEnd) {
+  const cacheKey = text + '|' + lang + '|' + speed;
+  
+  // 캐시 확인
+  if (ttsCache[cacheKey]) {
+    if (isPaused) return;
+    playBase64Audio(ttsCache[cacheKey], onEnd);
+    return;
+  }
+
+  const voice = lang === 'en' ? VOICE_EN : VOICE_KO;
+  const body = {
+    input: { text: text },
+    voice: voice,
+    audioConfig: {
+      audioEncoding: 'MP3',
+      speakingRate: getTTSRate(lang),
+      pitch: 0,
+    }
+  };
+
+  try {
+    const res = await fetch(
+      `https://texttospeech.googleapis.com/v1/text:synthesize?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }
+    );
+    
+    if (isPaused) return; // 종료/일시정지됐으면 재생하지 않음
+    
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const errMsg = errData?.error?.message || res.status;
+      alert('TTS 에러: ' + errMsg);
+      console.warn('Google TTS 실패:', errMsg);
+      speakBrowserTTS(text, lang, onEnd);
+      return;
+    }
+    
+    const data = await res.json();
+    const audioContent = data.audioContent;
+    ttsCache[cacheKey] = audioContent; // 캐시 저장
+    
+    if (isPaused) return; // fetch 후에도 다시 체크
+    playBase64Audio(audioContent, onEnd);
+  } catch (e) {
+    if (isPaused) return;
+    alert('TTS 연결 에러: ' + e.message);
+    console.warn('Google TTS 에러:', e);
+    speakBrowserTTS(text, lang, onEnd);
+  }
+}
+
+function playBase64Audio(base64, onEnd) {
+  // 기존 재생 중지
+  if (ttsAudioEl) {
+    ttsAudioEl.pause();
+    ttsAudioEl.currentTime = 0;
+    ttsAudioEl = null;
+  }
+  
+  if (isPaused) return; // 종료 상태면 재생 안 함
+  
+  const audio = new Audio('data:audio/mp3;base64,' + base64);
+  ttsAudioEl = audio;
+  audio.onended = () => {
+    ttsAudioEl = null;
+    if (onEnd && !isPaused) onEnd();
+  };
+  audio.onerror = () => {
+    ttsAudioEl = null;
+    if (onEnd && !isPaused) onEnd();
+  };
+  audio.play().catch(() => {
+    ttsAudioEl = null;
+    if (onEnd && !isPaused) onEnd();
+  });
+}
+
+// 브라우저 내장 TTS (폴백용)
+let resumeInterval = null;
+function startResumeTimer() {
+  stopResumeTimer();
+  resumeInterval = setInterval(() => {
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.pause();
+      window.speechSynthesis.resume();
+    }
+  }, 5000);
+}
+function stopResumeTimer() {
+  if (resumeInterval) { clearInterval(resumeInterval); resumeInterval = null; }
+}
+
+function speakBrowserTTS(text, lang, onEnd) {
+  window.speechSynthesis.cancel();
+  stopResumeTimer();
+  const utter = new SpeechSynthesisUtterance(text);
+  if (lang === 'en') {
+    utter.voice = englishVoice; utter.lang = 'en-US'; utter.rate = speed;
+  } else {
+    utter.voice = koreanVoice; utter.lang = 'ko-KR'; utter.rate = 1.0;
+  }
+  utter.onend = () => { stopResumeTimer(); if (onEnd && !isPaused) onEnd(); };
+  utter.onerror = () => { stopResumeTimer(); if (onEnd && !isPaused) onEnd(); };
+  window.speechSynthesis.speak(utter);
+  startResumeTimer();
+}
+
+// speak 통합 함수: API 키 있으면 Google TTS, 없으면 브라우저 TTS
+function speak(text, lang, onEnd) {
+  // 기존 재생 중지
+  if (ttsAudioEl) {
+    ttsAudioEl.pause();
+    ttsAudioEl.currentTime = 0;
+    ttsAudioEl = null;
+  }
+  window.speechSynthesis.cancel();
+  stopResumeTimer();
+  
+  if (apiKey) {
+    speakGoogleTTS(text, lang, onEnd);
+  } else {
+    speakBrowserTTS(text, lang, onEnd);
+  }
+}
+
+// ===== 녹음 =====
+function startRecording(duration, phrase) {
+  if (!micStream) {
+    timeoutId = setTimeout(() => advance(phrase), duration);
+    return;
+  }
+  audioChunks = [];
+  try {
+    mediaRecorder = new MediaRecorder(micStream);
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) audioChunks.push(e.data);
+    };
+    mediaRecorder.onstop = () => {
+      recordedBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      advance(phrase);
+    };
+    mediaRecorder.start();
+    timeoutId = setTimeout(() => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+    }, duration);
+  } catch (e) {
+    timeoutId = setTimeout(() => advance(phrase), duration);
+  }
+}
+
+function playRecording(phrase) {
+  if (!recordedBlob) {
+    timeoutId = setTimeout(() => advance(phrase), 1000);
+    return;
+  }
+  const url = URL.createObjectURL(recordedBlob);
+  const audio = new Audio(url);
+  audio.onended = () => { URL.revokeObjectURL(url); timeoutId = setTimeout(() => advance(phrase), 500); };
+  audio.onerror = () => { URL.revokeObjectURL(url); timeoutId = setTimeout(() => advance(phrase), 500); };
+  audio.play().catch(() => { timeoutId = setTimeout(() => advance(phrase), 500); });
+}
+
+// ===== 컨트롤 =====
+function cleanupPlayback() {
+  // Google TTS 오디오 중지
+  if (ttsAudioEl) {
+    ttsAudioEl.pause();
+    ttsAudioEl.currentTime = 0;
+    ttsAudioEl = null;
+  }
+  window.speechSynthesis.cancel();
+  stopResumeTimer();
+  if (timeoutId) clearTimeout(timeoutId);
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.onstop = () => {};
+    mediaRecorder.stop();
+  }
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+  const btn = document.getElementById('pauseBtn');
+  if (isPaused) {
+    cleanupPlayback();
+    btn.textContent = '▶ 재생';
+  } else {
+    btn.textContent = '⏸ 일시정지';
+    playPhrase();
+  }
+}
+
+function nextPhrase() {
+  cleanupPlayback();
+  currentIdx++;
+  isPaused = false;
+  document.getElementById('pauseBtn').textContent = '⏸ 일시정지';
+  if (currentIdx < phrases.length) {
+    showNextTransition(() => playPhrase());
+  } else {
+    showEndScreen();
+  }
+}
+
+function prevPhrase() {
+  cleanupPlayback();
+  currentIdx = Math.max(0, currentIdx - 1);
+  isPaused = false;
+  document.getElementById('pauseBtn').textContent = '⏸ 일시정지';
+  playPhrase();
+}
+
+function endSession() {
+  isPaused = true;
+  cleanupPlayback();
+  showEndScreen();
+}
+
+function showEndScreen() {
+  isPaused = true;
+  cleanupPlayback();
+  document.getElementById('playScreen').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'flex';
+  document.getElementById('endStats').textContent = 
+    `오늘 ${currentIdx}개 표현을 연습했어요!\n시연이랑 놀이할 때 써먹어보세요 💕`;
+}
+
+// ===== 종료 → 메인 화면 복귀 =====
+function goHome() {
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('setupScreen').style.display = 'grid';
+  // 선택 상태 유지 (다시 고르지 않아도 바로 시작 가능)
+  currentIdx = 0;
+  isPaused = false;
+}
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') keepAwake();
+});
+</script>
+</body>
+</html>
